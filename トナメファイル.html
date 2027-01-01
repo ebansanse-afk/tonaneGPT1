@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大会運営ツール</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--ink:#182230;--muted:#687386;--line:#e3e8ef;--accent:#315efb;--good:#16845b;--bad:#c33b48}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+header{background:#17243a;color:#fff;padding:16px max(16px,calc((100% - 1100px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:19px;margin:0}header small{color:#c6d0df}
+main{max-width:1100px;margin:20px auto;padding:0 14px 48px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:#fff;font-weight:650;cursor:pointer;font-size:14px}
+button.secondary,.btn.secondary{background:#e9edf5;color:#263449}button.danger{background:#b93646}button:disabled{opacity:.45;cursor:not-allowed}
+.tab{white-space:nowrap}.tab.active{background:#17243a;color:#fff}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 3px 14px #1b2a4408}
+h2{font-size:18px;margin:0 0 14px}h3{font-size:15px;margin:16px 0 9px}.muted{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+label{font-size:13px;font-weight:650;color:#435066}input,select,textarea{width:100%;border:1px solid #ccd5e1;border-radius:8px;padding:10px;background:white;color:var(--ink);font:inherit;min-width:0}
+textarea{min-height:105px;resize:vertical}.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.space{justify-content:space-between}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.event{border:1px solid var(--line);border-radius:11px;padding:13px;background:#fff}
+.person{display:flex;align-items:center;gap:10px;min-width:0}.avatar{width:42px;height:42px;border-radius:50%;object-fit:cover;background:#e9edf5;flex:none}.avatar.large{width:58px;height:58px}
+.person strong{overflow-wrap:anywhere}.pill{font-size:11px;border-radius:30px;background:#edf1f7;padding:4px 8px;color:#435066}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px 7px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:#637087;font-weight:700;background:#f8f9fc}
+.match{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:9px;border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.match .side{min-width:0}.match .side:last-child{text-align:right}.match .side .person{justify-content:flex-start}.match .side:last-child .person{justify-content:flex-end}
+.match .vs{font-size:12px;color:#8a94a4}.winner{color:var(--good);font-weight:750}.bye{background:#f8fafc}
+.bracket{display:flex;gap:16px;overflow-x:auto;padding:4px 0 14px}.round{min-width:220px;flex:1}.round h3{text-align:center}
+.notice{background:#fff8e6;border:1px solid #f1d78e;color:#72540a;padding:10px;border-radius:9px;font-size:13px;margin:10px 0}
+.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed #cbd4df;border-radius:10px}
+.hidden{display:none!important}.small{font-size:12px}.score{width:70px;padding:6px}.file{font-size:12px}
+@media(max-width:650px){main{margin-top:12px}.grid{grid-template-columns:1fr}.field.full{grid-column:auto}.panel{padding:14px}.match{gap:5px;padding:8px}.avatar{width:34px;height:34px}th,td{padding:7px 4px;font-size:12px}}
+</style></head>
+<body>
+<header><div><h1>大会運営ツール</h1><small>大会の作成から結果・順位管理まで</small></div><span class="pill" style="background:#2b3c58;color:#fff">ローカル保存</span></header>
+<main>
+<div class="tabs" id="tabs">
+<button class="tab active" data-tab="home">大会一覧</button><button class="tab" data-tab="manage">大会設定</button><button class="tab" data-tab="players">参加者</button><button class="tab" data-tab="matches">対戦管理</button><button class="tab" data-tab="ranking">順位表</button><button class="tab" data-tab="display">大会表示</button>
+</div>
+<section id="home" class="view">
+<div class="panel"><div class="row space"><h2>大会一覧</h2><button id="newEvent">＋ 新しい大会</button></div><div id="eventList" class="cards"></div>
+<div class="actions"><button class="secondary" id="importBtn">バックアップを読み込む</button><button class="secondary" id="exportAll">全大会をバックアップ</button><input class="hidden" type="file" id="importFile" accept=".json,application/json"></div></div>
+</section>
+<section id="manage" class="view hidden"><div class="panel"><h2>大会設定</h2><div id="noEvent" class="empty">まず大会一覧から大会を作成してください。</div><div id="eventForm" class="hidden">
+<div class="grid">
+<div class="field"><label>大会名</label><input id="eventName" placeholder="例：週末大会"></div>
+<div class="field"><label>競技名・ゲーム名</label><input id="gameName" placeholder="例：カードゲーム"></div>
+<div class="field"><label>開催日</label><input id="eventDate" type="date"></div>
+<div class="field"><label>大会形式</label><select id="format"><option value="single">シングルエリミネーション</option><option value="swiss">スイスドロー</option><option value="roundrobin">総当たり戦</option></select></div>
+<div class="field"><label>スイスドローのラウンド数</label><input id="rounds" type="number" min="1" max="20" value="3"></div>
+<div class="field"><label>勝利点</label><input id="winPoints" type="number" min="0" value="3"></div>
+<div class="field"><label>引き分け点</label><input id="drawPoints" type="number" min="0" value="1"></div>
+<div class="field"><label>試合形式</label><select id="bestOf"><option>1本先取</option><option>2本先取</option><option>3本先取</option></select></div>
+<div class="field full"><label>大会説明・メモ</label><textarea id="notes" placeholder="任意"></textarea></div></div>
+<div class="actions"><button id="saveEvent">設定を保存</button><button id="startEvent">大会を開始</button><button class="secondary" id="finishEvent">大会を終了</button><button class="danger" id="deleteEvent">大会を削除</button></div><p class="muted" id="eventStatus"></p></div></div></section>
+<section id="players" class="view hidden"><div class="panel"><div class="row space"><h2>参加者管理</h2><span class="pill" id="playerCount">0人</span></div><div id="noPlayersEvent" class="empty">大会を選択してください。</div><div id="playersContent" class="hidden">
+<div class="grid"><div class="field"><label>参加者名</label><input id="playerName" placeholder="名前を入力"></div><div class="field"><label>プロフィール画像（任意）</label><input id="playerImage" type="file" accept="image/*"></div></div><div class="actions"><button id="addPlayer">参加者を追加</button><button class="secondary" id="bulkToggle">複数人を一括登録</button></div>
+<div id="bulkArea" class="hidden"><div class="field"><label>1行に1人ずつ入力</label><textarea id="bulkNames" placeholder="参加者A&#10;参加者B&#10;参加者C"></textarea></div><button id="bulkAdd">まとめて登録</button></div>
+<h3>登録済み参加者</h3><div id="playerList"></div></div></div></section>
+<section id="matches" class="view hidden"><div class="panel"><div class="row space"><h2>対戦管理</h2><span class="pill" id="roundLabel">未開始</span></div><div id="matchIntro" class="empty">大会を選択してください。</div><div id="matchContent" class="hidden"><div class="row space"><div id="progress" class="muted"></div><button id="generateNext" class="secondary">次のラウンドを生成</button></div><div id="matchList"></div></div></div></section>
+<section id="ranking" class="view hidden"><div class="panel"><h2>順位表</h2><div id="rankingContent" class="empty">大会を選択してください。</div><div class="actions"><button class="secondary" id="exportCSV">CSVを書き出す</button></div></div></section>
+<section id="display" class="view hidden"><div class="panel"><div class="row space"><h2>大会表示</h2><button class="secondary" onclick="window.print()">印刷</button></div><div id="publicContent" class="empty">大会を選択してください。</div></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let events=[],activeId=null,editingPlayer=null;
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const active=()=>events.find(e=>e.id===activeId);
+function save(){localStorage.setItem('tournament_tool_v1',JSON.stringify(events));renderAll()}
+function load(){try{events=JSON.parse(localStorage.getItem('tournament_tool_v1')||'[]');if(!Array.isArray(events))events=[]}catch{events=[]}activeId=events[0]?.id||null;renderAll()}
+function newEvent(){const e={id:uid(),name:'新しい大会',game:'',date:new Date().toISOString().slice(0,10),format:'single',rounds:3,winPoints:3,drawPoints:1,bestOf:'1本先取',notes:'',status:'準備中',players:[],matches:[],currentRound:0,created:Date.now()};events.unshift(e);activeId=e.id;save();showTab('manage')}
+function showTab(tab){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!==tab));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===tab));renderAll()}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+$('newEvent').onclick=newEvent;
+function renderAll(){renderHome();renderEvent();renderPlayers();renderMatches();renderRanking();renderPublic()}
+function renderHome(){$('eventList').innerHTML=events.length?events.map(e=>`<div class="event"><div class="row space"><strong>${esc(e.name)}</strong><span class="pill">${esc(e.status)}</span></div><p class="muted">${esc(e.game||'競技未設定')} ・ ${esc(e.date||'日付未設定')}</p><p class="small">${e.players.length}人 / ${labelFormat(e.format)}</p><div class="actions"><button onclick="selectEvent('${e.id}')">開く</button><button class="secondary" onclick="duplicateEvent('${e.id}')">複製</button></div></div>`).join(''):'<div class="empty">大会はまだありません。「新しい大会」から作成してください。</div>'}
+function labelFormat(f){return ({single:'トーナメント',swiss:'スイスドロー',roundrobin:'総当たり'})[f]||f}
+function selectEvent(id){activeId=id;save();showTab('manage')}
+function duplicateEvent(id){let src=events.find(e=>e.id===id),copy=JSON.parse(JSON.stringify(src));copy.id=uid();copy.name+='（コピー）';copy.status='準備中';copy.matches=[];copy.currentRound=0;copy.players=copy.players.map(p=>({...p,id:uid()}));events.unshift(copy);activeId=copy.id;save()}
+function renderEvent(){let e=active();$('noEvent').classList.toggle('hidden',!!e);$('eventForm').classList.toggle('hidden',!e);if(!e)return;
+$('eventName').value=e.name;$('gameName').value=e.game;$('eventDate').value=e.date;$('format').value=e.format;$('rounds').value=e.rounds;$('winPoints').value=e.winPoints;$('drawPoints').value=e.drawPoints;$('bestOf').value=e.bestOf;$('notes').value=e.notes;$('eventStatus').textContent=`状態：${e.status} ／ 参加者：${e.players.length}人 ／ 現在ラウンド：${e.currentRound}`}
+$('saveEvent').onclick=()=>{let e=active();if(!e)return;if(e.status!=='準備中'&&(e.format!==$('format').value||e.winPoints!==+$('winPoints').value||e.drawPoints!==+$('drawPoints').value)){if(!confirm('大会形式や得点設定の変更は既存の対戦・順位に影響します。保存しますか？'))return}
+e.name=$('eventName').value.trim()||'名称未設定';e.game=$('gameName').value.trim();e.date=$('eventDate').value;e.format=$('format').value;e.rounds=Math.max(1,Math.min(20,+$('rounds').value||3));e.winPoints=+$('winPoints').value;e.drawPoints=+$('drawPoints').value;e.bestOf=$('bestOf').value;e.notes=$('notes').value;save();alert('設定を保存しました。')};
+$('startEvent').onclick=()=>{let e=active();if(!e)return;if(e.players.length<2)return alert('参加者を2人以上登録してください。');if(e.status!=='準備中')return alert('この大会はすでに開始されています。');if(!confirm('大会を開始します。開始後は参加者・形式の変更に注意してください。'))return;e.status='開催中';e.matches=[];e.currentRound=0;if(e.format==='single')makeBracket(e);else if(e.format==='roundrobin')makeRoundRobin(e);else makeSwissRound(e);save();showTab('matches')};
+$('finishEvent').onclick=()=>{let e=active();if(!e)return;if(!confirm('大会を終了しますか？'))return;e.status='終了';save()};
+$('deleteEvent').onclick=()=>{let e=active();if(e&&confirm(`「${e.name}」を削除します。この操作は取り消せません。`)){events=events.filter(x=>x.id!==e.id);activeId=events[0]?.id||null;save()}};
+function renderPlayers(){let e=active();$('noPlayersEvent').classList.toggle('hidden',!!e);$('playersContent').classList.toggle('hidden',!e);if(!e)return;$('playerCount').textContent=e.players.length+'人';$('playerList').innerHTML=e.players.length?e.players.map(p=>`<div class="row space" style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="person"><img class="avatar" src="${p.image||''}" onerror="this.style.visibility='hidden'"><strong>${esc(p.name)}</strong></div><div class="actions"><button class="secondary" onclick="editPlayer('${p.id}')">編集</button><button class="danger" onclick="removePlayer('${p.id}')">削除</button></div></div>`).join(''):'<div class="empty">参加者がいません。</div>'}
+async function fileData(file){if(!file)return '';if(!file.type.startsWith('image/'))throw Error('画像ファイルを選択してください。');if(file.size>2*1024*1024)throw Error('画像は2MB以下にしてください。');return await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+$('addPlayer').onclick=async()=>{let e=active(),name=$('playerName').value.trim();if(!e)return;if(!name)return alert('参加者名を入力してください。');let image;try{image=await fileData($('playerImage').files[0])}catch(err){return alert(err.message)}if(editingPlayer){let p=e.players.find(x=>x.id===editingPlayer);if(p){p.name=name;if(image)p.image=image}editingPlayer=null;$('addPlayer').textContent='参加者を追加'}else e.players.push({id:uid(),name,image});$('playerName').value='';$('playerImage').value='';save()};
+function editPlayer(id){let p=active()?.players.find(x=>x.id===id);if(!p)return;editingPlayer=id;$('playerName').value=p.name;$('addPlayer').textContent='変更を保存';alert('名前を編集できます。画像を選択した場合は画像も更新されます。画像欄を空欄にすると現在の画像を保持します。')}
+function removePlayer(id){let e=active();if(!e)return;if(e.status!=='準備中')return alert('大会開始後の参加者削除はできません。途中棄権を利用してください。');if(confirm('この参加者を削除しますか？')){e.players=e.players.filter(p=>p.id!==id);save()}}
+$('bulkToggle').onclick=()=>$('bulkArea').classList.toggle('hidden');
+$('bulkAdd').onclick=()=>{let e=active();if(!e)return;if(e.status!=='準備中')return alert('一括登録は大会開始前のみ可能です。');let names=$('bulkNames').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let seen=new Set(e.players.map(p=>p.name));let unique=names.filter(n=>{if(seen.has(n))return false;seen.add(n);return true});unique.forEach(name=>e.players.push({id:uid(),name,image:''}));$('bulkNames').value='';save();alert(`${unique.length}人を登録しました。${names.length-unique.length?`（空欄・重複 ${names.length-unique.length}件を除外）`:''}`)};
+function addMatch(e,a,b,r,extra={}){e.matches.push({id:uid(),a,b,round:r,status:'未対戦',winner:null,scoreA:'',scoreB:'',draw:false,bye:!b,...extra})}
+function makeBracket(e){let ps=[...e.players],n=1;while(n<ps.length)n*=2;let byes=n-ps.length;let seeds=ps.map(p=>p.id);for(let i=0;i<byes;i++)seeds.splice(1+i*2,0,null);e.currentRound=1;for(let i=0;i<n;i+=2)addMatch(e,seeds[i],seeds[i+1],1);e.matches.filter(m=>m.bye).forEach(m=>{m.status='完了';m.winner=m.a||m.b});}
+function nextBracket(e){let current=e.matches.filter(m=>m.round===e.currentRound);if(current.some(m=>m.status!=='完了'))return false;let winners=current.map(m=>m.winner).filter(Boolean);if(winners.length<=1)return false;e.currentRound++;for(let i=0;i<winners.length;i+=2)addMatch(e,winners[i],winners[i+1]||null,e.currentRound);e.matches.filter(m=>m.round===e.currentRound&&m.bye).forEach(m=>{m.status='完了';m.winner=m.a});return true}
+function makeRoundRobin(e){let ids=e.players.map(p=>p.id),arr=[...ids];if(arr.length%2)arr.push(null);let n=arr.length;for(let r=0;r<n-1;r++){for(let i=0;i<n/2;i++)addMatch(e,arr[i],arr[n-1-i],r+1);arr.splice(1,0,arr.pop())}e.currentRound=1}
+function stats(e){let s={};e.players.forEach(p=>s[p.id]={w:0,l:0,d:0,pts:0,games:0,opp:[]});e.matches.filter(m=>m.status==='完了'&&!m.bye&&m.a&&m.b).forEach(m=>{let a=s[m.a],b=s[m.b];if(!a||!b)return;a.games++;b.games++;a.opp.push(m.b);b.opp.push(m.a);if(m.draw){a.d++;b.d++;a.pts+=e.drawPoints;b.pts+=e.drawPoints}else if(m.winner===m.a){a.w++;b.l++;a.pts+=e.winPoints}else if(m.winner===m.b){b.w++;a.l++;b.pts+=e.winPoints}});return s}
+function makeSwissRound(e){let st=stats(e),ps=[...e.players].sort((a,b)=>st[b.id].pts-st[a.id].pts||st[b.id].w-st[a.id].w||a.name.localeCompare(b.name,'ja'));let paired=new Set(),round=e.currentRound+1;for(let i=0;i<ps.length;i++){let p=ps[i];if(paired.has(p.id))continue;let opponent=ps.slice(i+1).find(q=>!paired.has(q.id)&&!st[p.id].opp.includes(q.id));if(!opponent)opponent=ps.slice(i+1).find(q=>!paired.has(q.id));if(opponent){addMatch(e,p.id,opponent.id,round);paired.add(p.id);paired.add(opponent.id)}else{addMatch(e,p.id,null,round);let m=e.matches[e.matches.length-1];m.status='完了';m.winner=p.id;m.bye=true;paired.add(p.id)}}e.currentRound=round}
+function pby(id){return active()?.players.find(p=>p.id===id)}
+function matchCard(m){let a=pby(m.a),b=pby(m.b);let side=(p,win)=>p?`<div class="person ${win?'winner':''}"><img class="avatar" src="${p.image||''}" onerror="this.style.visibility='hidden'"><strong>${esc(p.name)}</strong></div>`:'<span class="muted">休み</span>';return `<div class="match ${m.bye?'bye':''}"><div class="side">${side(a,m.winner===m.a)}</div><div class="vs">${m.bye?'不戦勝':m.draw?'引き分け':m.status==='完了'?'終了':'VS'}</div><div class="side">${side(b,m.winner===m.b)}</div></div>`}
+function renderMatches(){let e=active();$('matchIntro').classList.toggle('hidden',!!e);$('matchContent').classList.toggle('hidden',!e);if(!e)return;$('roundLabel').textContent=e.currentRound?`第${e.currentRound}ラウンド`:'未開始';let ms=e.matches.filter(m=>m.round===e.currentRound);let done=ms.filter(m=>m.status==='完了').length;$('progress').textContent=`このラウンド：${done} / ${ms.length} 試合終了`;$('generateNext').style.display=e.status==='開催中'?'':'none';$('generateNext').disabled=ms.length===0||done!==ms.length||e.format==='roundrobin'&&e.currentRound>=e.players.length-(e.players.length%2?0:1)-1;
+$('matchList').innerHTML=e.matches.length?([...new Set(e.matches.map(m=>m.round))].sort((a,b)=>a-b).map(r=>`<h3>第${r}ラウンド</h3>`+e.matches.filter(m=>m.round===r).map(m=>`${matchCard(m)}${m.bye?'<p class="muted small">不戦勝として自動処理済み</p>':`<div class="actions"><button class="secondary" onclick="recordResult('${m.id}')">${m.status==='完了'?'結果を修正':'結果を入力'}</button>${m.status==='完了'?`<button class="secondary" onclick="clearResult('${m.id}')">結果を取り消す</button>`:''}</div>`}`).join('')).join('')):'<div class="empty">大会開始後に対戦が表示されます。</div>'}
+function recordResult(id){let e=active(),m=e.matches.find(x=>x.id===id);if(!m)return;let a=pby(m.a),b=pby(m.b);let input=prompt(`${a.name} 対 ${b.name}\n勝者の番号を入力：1=${a.name} / 2=${b.name} / 3=引き分け`,'1');if(input===null)return;if(!['1','2','3'].includes(input))return alert('1、2、3のいずれかを入力してください。');if(input==='3'&&e.format==='single')return alert('トーナメントでは引き分けを登録できません。');let impact=e.matches.some(x=>x.round>m.round);if(impact&&!confirm('後続ラウンドがすでに存在します。結果を変更すると後続の対戦と整合しなくなる可能性があります。後続ラウンドを削除して再生成しますか？'))return;if(impact)e.matches=e.matches.filter(x=>x.round<=m.round);m.draw=input==='3';m.winner=input==='1'?m.a:input==='2'?m.b:null;m.status='完了';save()}
+function clearResult(id){let e=active(),m=e.matches.find(x=>x.id===id);if(!e||!m)return;if(!confirm('結果を取り消しますか？後続ラウンドも削除されます。'))return;e.matches=e.matches.filter(x=>x.round<=m.round);m.status='未対戦';m.winner=null;m.draw=false;save()}
+$('generateNext').onclick=()=>{let e=active();if(!e)return;let current=e.matches.filter(m=>m.round===e.currentRound);if(current.some(m=>m.status!=='完了'))return alert('現在のラウンドの全試合を終了してください。');if(e.format==='single'){if(!nextBracket(e))return alert('大会の全試合が終了しています。')}else if(e.format==='swiss'){if(e.currentRound>=e.rounds)return alert('設定したラウンド数が終了しています。');makeSwissRound(e)}else{if(e.currentRound>=Math.ceil((e.players.length-1)/2))return alert('総当たり戦は終了しています。');e.currentRound++}save()};
+function rankRows(e){let st=stats(e);return [...e.players].map(p=>({p,...st[p.id],oppPct:st[p.id].opp.length?st[p.id].opp.reduce((sum,id)=>sum+(st[id]?.games?st[id].w/st[id].games:0),0)/st[p.id].opp.length:0})).sort((a,b)=>b.pts-a.pts||b.oppPct-a.oppPct||b.w-a.w||a.p.name.localeCompare(b.p.name,'ja'))}
+function renderRanking(){let e=active();if(!e){$('rankingContent').textContent='大会を選択してください。';return}let rows=rankRows(e);$('rankingContent').className='';$('rankingContent').innerHTML=rows.length?`<div style="overflow:auto"><table><thead><tr><th>順位</th><th>参加者</th><th>勝</th><th>敗</th><th>分</th><th>勝ち点</th><th>勝率</th><th>対戦</th></tr></thead><tbody>${rows.map((x,i)=>`<tr><td>${i+1}</td><td><div class="person"><img class="avatar" src="${x.p.image||''}" onerror="this.style.visibility='hidden'">${esc(x.p.name)}</div></td><td>${x.w}</td><td>${x.l}</td><td>${x.d}</td><td><strong>${x.pts}</strong></td><td>${x.games?Math.round(x.w/x.games*100)+'%':'-'}</td><td>${x.games}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">参加者がいません。</div>'}
+function renderPublic(){let e=active();if(!e){$('publicContent').textContent='大会を選択してください。';return}let rows=rankRows(e);$('publicContent').innerHTML=`<h2>${esc(e.name)}</h2><p class="muted">${esc(e.game)} ・ ${esc(e.date)} ・ ${labelFormat(e.format)} ・ ${esc(e.status)}</p><h3>順位表</h3>${rows.length?`<table><tr><th>順位</th><th>参加者</th><th>勝ち点</th><th>勝敗分</th></tr>${rows.map((x,i)=>`<tr><td>${i+1}</td><td><div class="person"><img class="avatar" src="${x.p.image||''}" onerror="this.style.visibility='hidden'">${esc(x.p.name)}</div></td><td>${x.pts}</td><td>${x.w}-${x.l}-${x.d}</td></tr>`).join('')}</table>`:'参加者なし'}<h3>対戦履歴</h3>${e.matches.map(matchCard).join('')||'まだ対戦はありません。'}<p class="muted">${esc(e.notes)}</p>`}
+$('exportAll').onclick=()=>download('tournament-backup.json',JSON.stringify({version:1,events},null,2),'application/json');
+function download(name,data,type){let a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let obj=JSON.parse(await f.text());let incoming=Array.isArray(obj)?obj:obj.events;if(!Array.isArray(incoming))throw Error('大会データが見つかりません。');if(!confirm(`${incoming.length}件の大会データを読み込みます。現在の大会一覧に追加しますか？`))return;events=[...incoming,...events];activeId=events[0]?.id||null;save();alert('読み込みました。')}catch(err){alert('読み込みに失敗しました：'+err.message)}ev.target.value=''};
+$('exportCSV').onclick=()=>{let e=active();if(!e)return alert('大会を選択してください。');let rows=rankRows(e),csv=[['順位','参加者名','勝利','敗北','引き分け','勝ち点','勝率','対戦数'],...rows.map((x,i)=>[i+1,x.p.name,x.w,x.l,x.d,x.pts,x.games?Math.round(x.w/x.games*100)+'%':'',x.games])];let content='\ufeff'+rowsToCSV(csv);download('ranking.csv',content,'text/csv;charset=utf-8')};
+function rowsToCSV(rows){return rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n')}
+load();
+</script></body></html>
